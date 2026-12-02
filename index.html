@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk GTIN Validator & Exporter</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 40px auto; padding: 0 20px; background-color: #f8f9fa; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { margin-top: 0; color: #1a1a1a; font-size: 24px; }
+        p { color: #666; font-size: 14px; }
+        textarea { width: 100%; height: 200px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: monospace; font-size: 14px; box-sizing: border-box; resize: vertical; margin-bottom: 20px; }
+        button { background-color: #000; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; width: 100%; font-size: 16px; }
+        button:hover { opacity: 0.8; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        #status { margin-top: 20px; text-align: center; font-weight: 500; }
+        .footer { margin-top: 20px; text-align: center; font-size: 12px; color: #999; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Bulk GTIN Validator</h1>
+    <p>Enter barcodes (one per line or separated by commas). The tool will validate the GS1 check digit and identify the country of origin.</p>
+    
+    <textarea id="input" placeholder="Enter barcodes here...&#10;4006381333931&#10;5901234123457"></textarea>
+    
+    <button id="processBtn">Validate & Export to Excel (CSV)</button>
+    
+    <div id="status"></div>
+</div>
+
+<div class="footer">Based on GS1 Mod-10 Standard</div>
+
+<script>
+    const PREFIX_TABLE = [
+        {start:0,end:19,gtin:"USA/Canada (UPC)"},{start:20,end:29,gtin:"In-store use"},{start:30,end:39,gtin:"USA/Canada (UPC)"},{start:40,end:49,gtin:"Restricted distribution"},{start:50,end:59,gtin:"USA/Canada (coupons)"},{start:60,end:99,gtin:"USA/Canada (UPC)"},{start:100,end:139,gtin:"USA/Canada"},{start:200,end:299,gtin:"Restricted distribution (variable measure)"},{start:300,end:379,gtin:"France"},{start:380,end:380,gtin:"Bulgaria"},{start:383,end:383,gtin:"Slovenia"},{start:385,end:385,gtin:"Croatia"},{start:387,end:387,gtin:"Bosnia and Herzegovina"},{start:389,end:389,gtin:"Montenegro"},{start:390,end:390,gtin:"Kosovo"},{start:400,end:440,gtin:"Germany"},{start:450,end:459,gtin:"Japan"},{start:460,end:469,gtin:"Russia"},{start:470,end:470,gtin:"Kyrgyzstan"},{start:471,end:471,gtin:"Taiwan"},{start:474,end:474,gtin:"Estonia"},{start:475,end:475,gtin:"Latvia"},{start:476,end:476,gtin:"Azerbaijan"},{start:477,end:477,gtin:"Lithuania"},{start:478,end:478,gtin:"Uzbekistan"},{start:479,end:479,gtin:"Sri Lanka"},{start:480,end:480,gtin:"Philippines"},{start:481,end:481,gtin:"Belarus"},{start:482,end:482,gtin:"Ukraine"},{start:484,end:484,gtin:"Moldova"},{start:485,end:485,gtin:"Armenia"},{start:486,end:486,gtin:"Georgia"},{start:487,end:487,gtin:"Kazakhstan"},{start:488,end:488,gtin:"Tajikistan"},{start:489,end:489,gtin:"Hong Kong"},{start:490,end:499,gtin:"Japan"},{start:500,end:509,gtin:"United Kingdom"},{start:520,end:521,gtin:"Greece"},{start:528,end:528,gtin:"Lebanon"},{start:529,end:529,gtin:"Cyprus"},{start:530,end:530,gtin:"Albania"},{start:531,end:531,gtin:"North Macedonia"},{start:535,end:535,gtin:"Malta"},{start:539,end:539,gtin:"Ireland"},{start:540,end:549,gtin:"Belgium/Luxembourg"},{start:560,end:560,gtin:"Portugal"},{start:569,end:569,gtin:"Iceland"},{start:570,end:579,gtin:"Denmark"},{start:590,end:590,gtin:"Poland"},{start:594,end:594,gtin:"Romania"},{start:599,end:599,gtin:"Hungary"},{start:600,end:601,gtin:"South Africa"},{start:603,end:603,gtin:"Ghana"},{start:604,end:604,gtin:"Senegal"},{start:608,end:608,gtin:"Bahrain"},{start:609,end:609,gtin:"Mauritius"},{start:611,end:611,gtin:"Morocco"},{start:613,end:613,gtin:"Algeria"},{start:615,end:615,gtin:"Nigeria"},{start:616,end:616,gtin:"Kenya"},{start:618,end:618,gtin:"Ivory Coast"},{start:619,end:619,gtin:"Tunisia"},{start:620,end:620,gtin:"Tanzania"},{start:621,end:621,gtin:"Syria"},{start:622,end:622,gtin:"Egypt"},{start:624,end:624,gtin:"Libya"},{start:625,end:625,gtin:"Jordan"},{start:626,end:626,gtin:"Iran"},{start:627,end:627,gtin:"Kuwait"},{start:628,end:628,gtin:"Saudi Arabia"},{start:629,end:629,gtin:"United Arab Emirates"},{start:640,end:649,gtin:"Finland"},{start:690,end:699,gtin:"China"},{start:700,end:709,gtin:"Norway"},{start:729,end:729,gtin:"Israel"},{start:730,end:739,gtin:"Sweden"},{start:740,end:740,gtin:"Guatemala"},{start:741,end:741,gtin:"El Salvador"},{start:742,end:742,gtin:"Honduras"},{start:743,end:743,gtin:"Nicaragua"},{start:744,end:744,gtin:"Costa Rica"},{start:745,end:745,gtin:"Panama"},{start:746,end:746,gtin:"Dominican Republic"},{start:750,end:750,gtin:"Mexico"},{start:754,end:755,gtin:"Canada"},{start:759,end:759,gtin:"Venezuela"},{start:760,end:769,gtin:"Switzerland"},{start:770,end:771,gtin:"Colombia"},{start:773,end:773,gtin:"Uruguay"},{start:775,end:775,gtin:"Peru"},{start:777,end:777,gtin:"Bolivia"},{start:778,end:779,gtin:"Argentina"},{start:780,end:780,gtin:"Chile"},{start:784,end:784,gtin:"Paraguay"},{start:786,end:786,gtin:"Ecuador"},{start:789,end:790,gtin:"Brazil"},{start:800,end:839,gtin:"Italy"},{start:840,end:849,gtin:"Spain"},{start:850,end:850,gtin:"Cuba"},{start:858,end:858,gtin:"Slovakia"},{start:859,end:859,gtin:"Czech Republic"},{start:860,end:860,gtin:"Serbia"},{start:865,end:865,gtin:"Mongolia"},{start:867,end:867,gtin:"North Korea"},{start:868,end:869,gtin:"Turkey"},{start:870,end:879,gtin:"Netherlands"},{start:880,end:880,gtin:"South Korea"},{start:884,end:884,gtin:"Cambodia"},{start:885,end:885,gtin:"Thailand"},{start:888,end:888,gtin:"Singapore"},{start:890,end:890,gtin:"India"},{start:893,end:893,gtin:"Vietnam"},{start:896,end:896,gtin:"Pakistan"},{start:899,end:899,gtin:"Indonesia"},{start:900,end:919,gtin:"Austria"},{start:930,end:939,gtin:"Australia"},{start:940,end:949,gtin:"New Zealand"},{start:950,end:950,gtin:"GS1 Global Office"},{start:955,end:955,gtin:"Malaysia"},{start:958,end:958,gtin:"Macau"},{start:977,end:977,gtin:"ISSN (periodicals)"},{start:978,end:979,gtin:"ISBN (books)"},{start:980,end:980,gtin:"Refund receipts"},{start:981,end:984,gtin:"Common currency coupons"},{start:990,end:999,gtin:"Coupons"}]
+    };
+
+    function calculateCheckDigit(code) {
+        if (!/^\d+$/.test(code) || code.length < 2) return null;
+        let digits = code.split('').map(Number);
+        let sum = 0;
+        for (let i = digits.length - 2; i >= 0; i--) {
+            let position = digits.length - 1 - i;
+            sum += digits[i] * (position % 2 === 1 ? 3 : 1);
+        }
+        return (10 - (sum % 10)) % 10;
+    }
+
+    function getCountry(code) {
+        if (!/^\d{3,}$/.test(code)) return "Unknown";
+        let prefixValue = code.length === 14 ? Number(code.slice(1, 4)) : Number(code.slice(0, 3));
+        const match = PREFIX_TABLE.find(item => prefixValue >= item.start && prefixValue <= item.end);
+        return match ? match.gtin : "Unknown / Private";
+    }
+
+    document.getElementById('processBtn').addEventListener('click', () => {
+        const input = document.getElementById('input').value;
+        const statusDiv = document.getElementById('status');
+        const rawCodes = input.split(/[\n,]+/).map(c => c.trim()).filter(c => c.length > 0);
+        if (rawCodes.length === 0) {
+            statusDiv.innerText = "Please enter at least one barcode.";
+            return;
+        }
+        const results = [];
+        const validLengths = [8, 12, 13, 14];
+        rawCodes.forEach(raw => {
+            const normalized = raw.replace(/[\s\-]/g, "");
+            let isValid = false;
+            let error = "";
+            let country = "N/A";
+            if (!/^\d+$/.test(normalized)) {
+                error = "Invalid characters";
+            } else if (!validLengths.includes(normalized.length)) {
+                error = `Invalid length (${normalized.length})`;
+            } else {
+                const expectedCheck = calculateCheckDigit(normalized);
+                const actualCheck = Number(normalized[normalized.length - 1]);
+                if (expectedCheck === actualCheck) {
+                    isValid = true;
+                    country = getCountry(normalized);
+                } else {
+                    error = `Check digit failed (Expected ${expectedCheck}, got ${actualCheck})`;
+                }
+            }
+            results.push({
+                original: raw,
+                normalized: normalized,
+                valid: isValid ? "YES" : "NO",
+                country: country,
+                details: error || (isValid ? "Valid GS1 Format" : "")
+            });
+        });
+        let csvContent = "\uFEFF"; 
+        csvContent += "Original Input,Normalized,Valid,Country,Details\n";
+        results.forEach(r => {
+            csvContent += `"${r.original}","${r.normalized}","${r.valid}","${r.country}","${r.details}"\n`;
+        });
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "barcode_validation_results.csv");
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        statusDiv.innerText = `Successfully processed ${results.length} barcodes! Check your downloads.`;
+    });
+</script>
+</body>
+</html>
